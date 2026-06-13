@@ -1,0 +1,16 @@
+# ============================================================
+#  TEMA VISUAL GLOBAL DE LA APLICACIÓN
+#  Este es el lugar MÁS FÁCIL para cambiar la apariencia.
+#  Cambia los colores (en formato hexadecimal #RRGGBB) y la
+#  fuente, guarda el archivo, y recarga la app en el navegador.
+# ============================================================
+
+[theme]
+primaryColor = "#1f6feb"            # Color principal (botones, acentos)
+backgroundColor = "#f6f8fa"         # Fondo general de la página
+secondaryBackgroundColor = "#ffffff"  # Fondo de tarjetas y barras
+textColor = "#0d1117"               # Color del texto
+font = "sans serif"                 # Opciones: "sans serif", "serif", "monospace"
+
+[server]
+headless = true                      # No abre ventanas extra al iniciar
