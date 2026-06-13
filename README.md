@@ -20,6 +20,10 @@ npm install
 npm start
 ```
 
-## Contacto
+## Licencia
 
-Para más información, contacta al equipo.
+Este proyecto está bajo la licencia MIT.
+
+## Soporte
+
+Para más información o soporte, abre un issue en el repositorio.
