@@ -1,16 +1,16 @@
 # ============================================================
-#  TEMA VISUAL GLOBAL DE LA APLICACIÓN
-#  Este es el lugar MÁS FÁCIL para cambiar la apariencia.
-#  Cambia los colores (en formato hexadecimal #RRGGBB) y la
-#  fuente, guarda el archivo, y recarga la app en el navegador.
+#  TEMA VISUAL GLOBAL — "Terminal de inteligencia"
+#  Cambia los colores (formato hexadecimal #RRGGBB), guarda y
+#  recarga la app. (El diseño fino vive en app.py → :root)
 # ============================================================
 
 [theme]
-primaryColor = "#1f6feb"            # Color principal (botones, acentos)
-backgroundColor = "#f6f8fa"         # Fondo general de la página
-secondaryBackgroundColor = "#ffffff"  # Fondo de tarjetas y barras
-textColor = "#0d1117"               # Color del texto
-font = "sans serif"                 # Opciones: "sans serif", "serif", "monospace"
+base = "dark"
+primaryColor = "#C9A84C"               # Acento oro editorial
+backgroundColor = "#0B0E14"            # Fondo tinta (casi negro)
+secondaryBackgroundColor = "#11151D"   # Superficies
+textColor = "#E7E9EE"                  # Texto
+font = "sans serif"
 
 [server]
-headless = true                      # No abre ventanas extra al iniciar
+headless = true

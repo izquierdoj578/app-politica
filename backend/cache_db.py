@@ -40,14 +40,19 @@ def _conexion() -> sqlite3.Connection:
     return conn
 
 
-def _clave_noticia(titulo: str) -> str:
-    """Genera una huella única (hash) a partir del titular."""
-    return hashlib.sha256(titulo.encode("utf-8")).hexdigest()
+def _clave_noticia(titulo: str, enfoque: str = "auto") -> str:
+    """Genera una huella única (hash) a partir del titular y el enfoque.
+
+    Incluir el enfoque hace que cada ángulo (crítico, defensa, educativo…)
+    se guarde por separado, sin pisarse entre sí.
+    """
+    base = f"{enfoque}::{titulo}"
+    return hashlib.sha256(base.encode("utf-8")).hexdigest()
 
 
-def obtener_analisis(titulo: str) -> dict | None:
-    """Devuelve el análisis guardado de una noticia, o None si no existe."""
-    clave = _clave_noticia(titulo)
+def obtener_analisis(titulo: str, enfoque: str = "auto") -> dict | None:
+    """Devuelve el análisis guardado para ese titular y enfoque, o None."""
+    clave = _clave_noticia(titulo, enfoque)
     with _conexion() as conn:
         fila = conn.execute(
             "SELECT datos FROM analisis WHERE clave = ?", (clave,)
@@ -57,9 +62,9 @@ def obtener_analisis(titulo: str) -> dict | None:
     return None
 
 
-def guardar_analisis(titulo: str, datos: dict) -> None:
-    """Guarda (o reemplaza) el análisis de una noticia en la caché."""
-    clave = _clave_noticia(titulo)
+def guardar_analisis(titulo: str, datos: dict, enfoque: str = "auto") -> None:
+    """Guarda (o reemplaza) el análisis de una noticia (por enfoque) en la caché."""
+    clave = _clave_noticia(titulo, enfoque)
     with _conexion() as conn:
         conn.execute(
             "INSERT OR REPLACE INTO analisis (clave, titulo, datos) VALUES (?, ?, ?)",
