@@ -186,7 +186,7 @@ with col_analisis:
                 except Exception as error:
                     st.error(
                         "No se pudo generar el análisis. Revisa que tu clave "
-                        "ANTHROPIC_API_KEY esté configurada y tengas internet.\n\n"
+                        "GEMINI_API_KEY esté configurada y tengas internet.\n\n"
                         f"Detalle técnico: {error}"
                     )
 

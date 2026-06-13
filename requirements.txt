@@ -6,4 +6,4 @@
 
 streamlit==1.40.1      # El motor visual (el Dashboard que ves en pantalla)
 feedparser==6.0.11     # Lee las noticias RSS de los medios colombianos
-anthropic>=0.69.0      # Conecta con la IA de Claude (el cerebro de análisis)
+google-genai>=2.8.0    # Conecta con la IA de Google Gemini (gratis) — el cerebro de análisis

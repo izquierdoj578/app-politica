@@ -1,17 +1,18 @@
 """
 ============================================================
- MÓDULO CEREBRO IA (análisis estratégico con Claude)
+ MÓDULO CEREBRO IA (análisis estratégico con Google Gemini)
 ============================================================
 
 Aquí ocurre la magia: le pasamos una noticia a la IA de
-Anthropic (Claude) y nos devuelve un análisis estratégico
-estructurado: contexto, actores, por qué importa, el ángulo
-recomendado, un guion base y un llamado a la acción.
+Google (Gemini, plan GRATUITO) y nos devuelve un análisis
+estratégico estructurado: contexto, actores, por qué importa,
+el ángulo recomendado, un guion base y un llamado a la acción.
 
-⚙️  CLAVE DE API:
-La app lee tu clave de la variable de entorno ANTHROPIC_API_KEY.
+⚙️  CLAVE DE API (gratuita):
+La app lee tu clave de la variable de entorno GEMINI_API_KEY.
+La sacas gratis en https://aistudio.google.com/app/apikey
 NO escribas tu clave dentro de este archivo. Mira el manual
-(INSTRUCCIONES.md) para saber cómo configurarla de forma segura.
+(INSTRUCCIONES.md) para configurarla de forma segura.
 
 ✏️  PERSONALIDAD DE LA IA:
 Puedes ajustar el comportamiento del análisis editando el
@@ -22,14 +23,15 @@ a un asesor antes de que empiece a trabajar.
 
 import json
 
-import anthropic
+from google import genai
+from google.genai import types
 
 # ------------------------------------------------------------
-#  MODELO DE IA
-#  claude-opus-4-8 es el modelo más capaz e inteligente.
-#  (No cambies este texto a menos que sepas lo que haces.)
+#  MODELO DE IA (gratuito)
+#  "gemini-2.0-flash" es rápido y entra en el plan gratuito.
+#  Si quieres más calidad, prueba "gemini-2.5-flash".
 # ------------------------------------------------------------
-MODELO = "claude-opus-4-8"
+MODELO = "gemini-2.0-flash"
 
 # ------------------------------------------------------------
 #  👇 SYSTEM PROMPT: AQUÍ DEFINES LA "PERSONALIDAD" DEL ANÁLISIS 👇
@@ -50,63 +52,50 @@ Responde SIEMPRE en español de Colombia.
 """
 
 # ------------------------------------------------------------
-#  ESTRUCTURA DE LA RESPUESTA
-#  Le pedimos a la IA que devuelva exactamente estos campos.
+#  INSTRUCCIÓN DE FORMATO
+#  Le pedimos a la IA que devuelva exactamente estos campos
+#  en formato JSON, para poder mostrarlos en el Dashboard.
 #  No necesitas tocar esto.
 # ------------------------------------------------------------
-ESQUEMA_RESPUESTA = {
-    "type": "object",
-    "properties": {
-        "contexto_historico": {"type": "string"},
-        "actores_involucrados": {"type": "array", "items": {"type": "string"}},
-        "por_que_importante": {"type": "string"},
-        "angulo_recomendado": {"type": "string"},
-        "guion_base": {"type": "array", "items": {"type": "string"}},
-        "llamado_a_la_accion": {"type": "string"},
-    },
-    "required": [
-        "contexto_historico",
-        "actores_involucrados",
-        "por_que_importante",
-        "angulo_recomendado",
-        "guion_base",
-        "llamado_a_la_accion",
-    ],
-    "additionalProperties": False,
-}
+INSTRUCCION_FORMATO = """\
+Devuelve EXCLUSIVAMENTE un objeto JSON válido (sin texto adicional, sin
+explicaciones fuera del JSON) con estas llaves exactas:
+
+- "contexto_historico": texto breve con el contexto.
+- "actores_involucrados": lista de textos (los nombres/grupos clave).
+- "por_que_importante": texto explicando la relevancia.
+- "angulo_recomendado": texto con el enfoque sugerido (educativo, crítico, etc.).
+- "guion_base": lista de textos (los puntos clave del guion, en orden).
+- "llamado_a_la_accion": texto con el CTA para la audiencia.
+"""
 
 
 def analizar_noticia(titulo: str, resumen: str) -> dict:
-    """Envía una noticia a Claude y devuelve el análisis estratégico.
+    """Envía una noticia a Gemini y devuelve el análisis estratégico.
 
-    Devuelve un diccionario con las llaves definidas en ESQUEMA_RESPUESTA.
+    Devuelve un diccionario con las llaves descritas en INSTRUCCION_FORMATO.
     Si algo falla (clave inválida, sin internet), lanza una excepción
     que el frontend captura para mostrar un mensaje amigable.
     """
-    # El cliente lee la clave automáticamente de ANTHROPIC_API_KEY.
-    cliente = anthropic.Anthropic()
+    # El cliente lee la clave automáticamente de GEMINI_API_KEY.
+    cliente = genai.Client()
 
     mensaje_usuario = (
         f"Analiza esta noticia colombiana y entrégame el material estratégico.\n\n"
         f"TITULAR: {titulo}\n\n"
-        f"RESUMEN: {resumen}"
+        f"RESUMEN: {resumen}\n\n"
+        f"{INSTRUCCION_FORMATO}"
     )
 
-    respuesta = cliente.messages.create(
+    respuesta = cliente.models.generate_content(
         model=MODELO,
-        max_tokens=8000,
-        thinking={"type": "adaptive"},  # Claude decide cuánto razonar según la dificultad
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": mensaje_usuario}],
-        output_config={"format": {"type": "json_schema", "schema": ESQUEMA_RESPUESTA}},
+        contents=mensaje_usuario,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            # Obliga a la IA a responder en JSON puro (fácil de leer por la app).
+            response_mime_type="application/json",
+        ),
     )
 
-    # La respuesta puede traer un bloque de "razonamiento" y luego el texto.
-    # Tomamos el bloque de texto, que contiene el JSON con el análisis.
-    texto_json = ""
-    for bloque in respuesta.content:
-        if bloque.type == "text":
-            texto_json = bloque.text
-            break
-
-    return json.loads(texto_json)
+    # respuesta.text contiene el JSON con el análisis.
+    return json.loads(respuesta.text)

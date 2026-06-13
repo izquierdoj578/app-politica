@@ -43,17 +43,16 @@ anthropic). Espera a que termine; puede tardar uno o dos minutos.
 
 ---
 
-## Paso 3 · Consigue tu clave de IA (ANTHROPIC_API_KEY)
+## Paso 3 · Consigue tu clave de IA GRATIS (GEMINI_API_KEY)
 
-1. Entra a https://console.anthropic.com/
-2. Crea una cuenta (o inicia sesión).
-3. Ve a **API Keys** → **Create Key**.
-4. Copia la clave (empieza con `sk-ant-...`). **Guárdala bien**, solo
-   se muestra una vez.
+1. Entra a https://aistudio.google.com/app/apikey
+2. Inicia sesión con tu cuenta de Google (Gmail).
+3. Pulsa **"Create API key"** (Crear clave de API).
+4. Copia la clave que aparece. **Guárdala bien.**
 
-> 💡 Necesitas tener saldo/crédito en tu cuenta de Anthropic para que la
-> IA funcione. Cada análisis consume "tokens" (céntimos), pero la app
-> usa una **caché** para no cobrarte dos veces por la misma noticia.
+> 💡 Esta clave es **gratuita** y no pide tarjeta de crédito. El plan
+> gratuito de Gemini alcanza para cientos de análisis al día. Además, la
+> app usa una **caché** para no volver a gastar en la misma noticia.
 
 ---
 
@@ -63,7 +62,7 @@ En la **misma** ventana de PowerShell donde vas a ejecutar la app, escribe
 (reemplaza `TU_CLAVE_AQUI` por la clave real):
 
 ```powershell
-$env:ANTHROPIC_API_KEY = "TU_CLAVE_AQUI"
+$env:GEMINI_API_KEY = "TU_CLAVE_AQUI"
 ```
 
 > ⚠️ Esto dura solo mientras esa ventana esté abierta. Si cierras
@@ -72,7 +71,7 @@ $env:ANTHROPIC_API_KEY = "TU_CLAVE_AQUI"
 > **Para no repetirlo cada vez** (opcional), guárdala de forma permanente:
 >
 > ```powershell
-> setx ANTHROPIC_API_KEY "TU_CLAVE_AQUI"
+> setx GEMINI_API_KEY "TU_CLAVE_AQUI"
 > ```
 >
 > Luego **cierra y vuelve a abrir** PowerShell para que tome efecto.
@@ -124,7 +123,7 @@ Después de editar y guardar, recarga la página del navegador (o pulsa
 4. En **Advanced settings → Secrets**, pega tu clave así:
 
    ```toml
-   ANTHROPIC_API_KEY = "TU_CLAVE_AQUI"
+   GEMINI_API_KEY = "TU_CLAVE_AQUI"
    ```
 
 5. Pulsa **Deploy**. En un par de minutos tendrás un enlace público.
@@ -139,6 +138,6 @@ Después de editar y guardar, recarga la página del navegador (o pulsa
 | Síntoma | Solución |
 |---------|----------|
 | `'streamlit' no se reconoce…` | Repite el Paso 2; asegúrate de marcar "Add Python to PATH" en el Paso 0. |
-| `No se pudo generar el análisis` | Revisa la clave (Paso 4) y que tengas internet y saldo en Anthropic. |
+| `No se pudo generar el análisis` | Revisa la clave `GEMINI_API_KEY` (Paso 4) y que tengas internet. |
 | No aparecen noticias | Una fuente RSS pudo cambiar. Edita `backend/fuentes.py`. |
 | La app no abre en el navegador | Copia manualmente `http://localhost:8501`. |

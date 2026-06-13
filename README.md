@@ -22,7 +22,7 @@ El Dashboard tiene tres columnas:
 | Frontend (visual) | Streamlit | `app.py` |
 | Fuentes de noticias | RSS configurables | `backend/fuentes.py` |
 | Descarga de noticias | feedparser | `backend/noticias.py` |
-| Cerebro IA | Anthropic Claude (`claude-opus-4-8`) | `backend/cerebro_ia.py` |
+| Cerebro IA | Google Gemini (gratis, `gemini-2.0-flash`) | `backend/cerebro_ia.py` |
 | Caché (ahorra tokens) | SQLite | `backend/cache_db.py` |
 | Tema visual | config de Streamlit | `.streamlit/config.toml` |
 
@@ -33,7 +33,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-> Necesitas configurar tu clave `ANTHROPIC_API_KEY`. El manual completo,
+> Necesitas configurar tu clave **gratuita** `GEMINI_API_KEY`. El manual completo,
 > paso a paso y para principiantes, está en **[INSTRUCCIONES.md](INSTRUCCIONES.md)**.
 
 ## Personalización sin saber programar
