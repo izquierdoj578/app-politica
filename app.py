@@ -1,22 +1,30 @@
 """
 ============================================================
- RADAR POLÍTICO — PANTALLA PRINCIPAL
+ EL RADAR POLÍTICO — PANTALLA PRINCIPAL
 ============================================================
 
-Diseño: "Terminal de inteligencia / cable de prensa".
-Tipografía: Archivo (titulares) + IBM Plex Sans (texto) + IBM Plex Mono (datos).
+Dirección de diseño: "Boletín de inteligencia nocturno".
+ADN de periódico (cabecera serif, dobles filetes, folios,
+sello editorial, dial de radar animado) sobre tinta cálida
+con rojo editorial.
+
+Tipografías:
+  · Fraunces        → titulares y cabecera (serif con carácter)
+  · Libre Franklin  → texto corrido (la sans de la prensa)
+  · Spline Sans Mono→ datos, horas, etiquetas
 
 Secciones:
-  · Barra de indicadores (KPIs)
-  · Pestaña MONITOREO: radar con filtros + visor de análisis + laboratorio
-  · Pestaña ARCHIVO: historial de todos los análisis generados
-  · Exportación de guiones a .txt (para teleprompter)
+  · Cabecera de diario + sello "USO ESTRATÉGICO" + dial radar
+  · Cinta ÚLTIMA HORA + franja de indicadores
+  · MONITOREO: radar filtrable + visor (con urgencia/vigencia)
+    + laboratorio (guion, CTA y COPY para redes con botón copiar)
+  · ARCHIVO: historial de análisis + exportación .txt
 
 Para iniciarlo:   streamlit run app.py
 (O doble clic en "Abrir Radar Politico.bat" del Escritorio.)
 
 ------------------------------------------------------------
- 🎨  ¿CAMBIAR COLORES?  Busca el bloque ":root" (PALETA) abajo:
+ 🎨  ¿CAMBIAR COLORES?  Busca el bloque ":root" (PALETA):
  cambia un hex, guarda y recarga el navegador.
 ------------------------------------------------------------
 """
@@ -39,18 +47,14 @@ ENFOQUES_UI = {
     "Educativo / Contexto": "educativo",
 }
 
-st.set_page_config(page_title="Radar Político", page_icon="📡", layout="wide")
+st.set_page_config(page_title="El Radar Político", page_icon="📡", layout="wide")
 
 
 # ============================================================
 #  FUNCIONES DE APOYO (no tocan diseño)
 # ============================================================
 def partes_bloque(bloque) -> tuple[str, str]:
-    """Separa un bloque del guion en (etiqueta, texto), venga como venga.
-
-    La IA a veces entrega texto ("Gancho (0-5s): ...") y otras un objeto
-    ({"etiqueta": ..., "texto": ...}). Esta función tolera ambos formatos.
-    """
+    """Separa un bloque del guion en (etiqueta, texto), venga como venga."""
     if isinstance(bloque, dict):
         return str(bloque.get("etiqueta", "")).strip(), str(bloque.get("texto", "")).strip()
     texto_completo = str(bloque)
@@ -61,7 +65,7 @@ def partes_bloque(bloque) -> tuple[str, str]:
 
 
 def bloque_guion_html(bloque) -> str:
-    """Convierte un bloque del guion a HTML (etiqueta en oro + texto)."""
+    """Convierte un bloque del guion a HTML (etiqueta en rojo + texto)."""
     etiqueta, texto = partes_bloque(bloque)
     if etiqueta:
         return f'<span class="tc-lbl">{etiqueta}</span>{texto}'
@@ -69,9 +73,9 @@ def bloque_guion_html(bloque) -> str:
 
 
 def guion_a_texto(titulo: str, analisis: dict, enfoque_visible: str) -> str:
-    """Arma el guion como texto plano para descargar (.txt de teleprompter)."""
+    """Arma el paquete completo como texto plano para descargar (.txt)."""
     lineas = [
-        "RADAR POLÍTICO — GUION PARA VIDEO",
+        "EL RADAR POLÍTICO — PAQUETE DE CONTENIDO",
         f"Noticia: {titulo}",
         f"Enfoque: {enfoque_visible}",
         f"Generado: {datetime.now().strftime('%d/%m/%Y %H:%M')}",
@@ -85,7 +89,18 @@ def guion_a_texto(titulo: str, analisis: dict, enfoque_visible: str) -> str:
         etiqueta, texto = partes_bloque(bloque)
         lineas.append(f"{numero:02d} · {etiqueta} {texto}".strip())
         lineas.append("")
-    lineas += ["LLAMADO A LA ACCIÓN", analisis.get("llamado_a_la_accion", "")]
+    lineas += ["LLAMADO A LA ACCIÓN", analisis.get("llamado_a_la_accion", ""), ""]
+
+    # Copy para redes (si el análisis lo trae).
+    copys = analisis.get("copys") or {}
+    if copys:
+        lineas.append("COPY PARA REDES")
+        for i, t in enumerate(copys.get("titulos_video", []), start=1):
+            lineas.append(f"Título {i}: {t}")
+        if copys.get("caption"):
+            lineas += ["", "Caption:", copys["caption"]]
+        if copys.get("hashtags"):
+            lineas += ["", "Hashtags:", " ".join(copys["hashtags"])]
     return "\n".join(lineas)
 
 
@@ -94,229 +109,241 @@ def guion_a_texto(titulo: str, analisis: dict, enfoque_visible: str) -> str:
 # ============================================================
 ESTILOS_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,900;1,9..144,600;1,9..144,900&family=Libre+Franklin:wght@400;500;600&family=Spline+Sans+Mono:wght@500;600&display=swap');
 
 /* ---------- PALETA (cambia los hex aquí) ---------- */
 :root{
-  --bg:#0B0E14;          /* fondo tinta            */
-  --surface:#11151D;     /* superficies            */
-  --surface-2:#161B25;   /* superficie hover       */
-  --line:#222834;        /* líneas finas / bordes  */
-  --text:#E7E9EE;        /* texto principal        */
-  --muted:#828B9A;       /* texto secundario       */
-  --gold:#C9A84C;        /* acento oro             */
-  --red:#E5484D;         /* en vivo / CTA          */
-  --pol:#4C7DD6;         /* categoría Política     */
-  --eco:#2FA37A;         /* categoría Economía     */
-  --soc:#B978C9;         /* categoría Social       */
-  --f-body:'IBM Plex Sans',-apple-system,sans-serif;
-  --f-disp:'Archivo','IBM Plex Sans',sans-serif;
-  --f-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --ink:#0F0C08;         /* fondo: tinta cálida        */
+  --paper-d:#171310;     /* superficie                  */
+  --paper-d2:#1D1813;    /* superficie elevada          */
+  --line:#2C251C;        /* filetes / bordes            */
+  --cream:#EFE7D8;       /* texto: crema de papel       */
+  --cream-dim:#A79A85;   /* texto secundario            */
+  --red:#D8402F;         /* rojo editorial (marca)      */
+  --red-soft:rgba(216,64,47,.14);
+  --pol:#6E93E8;         /* categoría Política          */
+  --eco:#4CAE8A;         /* categoría Economía          */
+  --soc:#C583B8;         /* categoría Social            */
+  --f-disp:'Fraunces',Georgia,serif;
+  --f-body:'Libre Franklin',-apple-system,sans-serif;
+  --f-mono:'Spline Sans Mono',ui-monospace,monospace;
 }
 
 /* ---------- Limpieza del cromo de Streamlit ---------- */
 [data-testid="stHeader"], header, #MainMenu, footer {visibility:hidden; height:0;}
-.block-container{padding-top:1.3rem; padding-bottom:2.5rem; max-width:1560px;}
+.block-container{padding-top:1.2rem; padding-bottom:2.5rem; max-width:1560px;}
 
 html, body, .stApp, [data-testid="stAppViewContainer"]{
-  background:var(--bg); color:var(--text); font-family:var(--f-body);
+  background:radial-gradient(1400px 700px at 50% -20%, #1A1510 0%, var(--ink) 55%);
+  color:var(--cream); font-family:var(--f-body);
 }
 p, span, div, li, label {font-family:var(--f-body);}
-a, a:hover {color:var(--gold) !important; text-decoration:none;}
+a, a:hover {color:var(--red) !important; text-decoration:none;}
+a:hover{border-bottom:1px solid var(--red);}
 hr {border-color:var(--line);}
+::selection{background:var(--red); color:var(--cream);}
 
-/* ---------- Encabezado / marca ---------- */
-.brand{display:flex; align-items:center; gap:14px;}
-.brand-mark{font-family:var(--f-mono); font-weight:600; font-size:12px;
-  letter-spacing:3.5px; text-transform:uppercase; color:var(--muted);}
-.brand-mark b{color:var(--text);}
-.live{font-family:var(--f-mono); font-size:11px; letter-spacing:2px;
+/* Grano de papel (textura sutil sobre todo) */
+.stApp::after{content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  opacity:.5; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");}
+
+/* ---------- CABECERA DE DIARIO ---------- */
+.mast{display:flex; align-items:center; gap:20px; padding:4px 0 2px;}
+.dial{position:relative; width:52px; height:52px; border:1px solid var(--line);
+  border-radius:50%; background:var(--paper-d); flex:none; overflow:hidden;}
+.dial::before{content:""; position:absolute; inset:8px; border:1px dashed var(--line);
+  border-radius:50%;}
+.dial-sweep{position:absolute; inset:0; border-radius:50%;
+  background:conic-gradient(from 0deg, rgba(216,64,47,.55), transparent 70deg);
+  animation:sweep 3.5s linear infinite;}
+.dial-dot{position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px;
+  border-radius:50%; background:var(--red); z-index:2;}
+@keyframes sweep{to{transform:rotate(360deg);}}
+
+.mast-kicker{font-family:var(--f-mono); font-size:10px; letter-spacing:3px;
+  text-transform:uppercase; color:var(--cream-dim);}
+.mast-kicker b{color:var(--red); font-weight:600;}
+.mast-name{font-family:var(--f-disp); font-weight:900; font-size:46px;
+  letter-spacing:-1px; line-height:1; color:var(--cream); margin:4px 0 5px;}
+.mast-name em{font-style:italic; color:var(--red);}
+.mast-sub{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.6px;
+  color:var(--cream-dim);}
+
+.mast-right{margin-left:auto; display:flex; align-items:center; gap:22px;}
+.stamp{border:2px solid var(--red); color:var(--red); transform:rotate(-5deg);
+  font-family:var(--f-mono); font-size:9px; font-weight:600; letter-spacing:2.2px;
+  text-transform:uppercase; text-align:center; padding:7px 11px; border-radius:2px;
+  opacity:.92; animation:stamp .5s cubic-bezier(.2,1.4,.4,1) both .3s; line-height:1.7;}
+@keyframes stamp{from{opacity:0; transform:rotate(-5deg) scale(1.6);}
+  to{opacity:.92; transform:rotate(-5deg) scale(1);}}
+.mast-meta{text-align:right;}
+.clock{font-family:var(--f-mono); font-size:11px; letter-spacing:1.8px;
+  text-transform:uppercase; color:var(--cream-dim); display:block;}
+.clock b{color:var(--cream); font-weight:600;}
+.live{font-family:var(--f-mono); font-size:10px; letter-spacing:2px;
   text-transform:uppercase; color:var(--red); display:inline-flex;
-  align-items:center; gap:7px; margin-left:auto;}
+  align-items:center; gap:7px; margin-top:5px;}
 .led{width:7px; height:7px; border-radius:50%; background:var(--red);
-  box-shadow:0 0 0 0 rgba(229,72,77,.55); animation:led 1.6s infinite;}
-@keyframes led{
-  0%{box-shadow:0 0 0 0 rgba(229,72,77,.55);}
-  70%{box-shadow:0 0 0 7px rgba(229,72,77,0);}
-  100%{box-shadow:0 0 0 0 rgba(229,72,77,0);}
-}
-.headline{font-family:var(--f-disp); font-weight:800; font-size:34px;
-  letter-spacing:-.7px; line-height:1.02; margin:12px 0 3px;}
-.headline .thin{color:var(--muted); font-weight:600;}
-.tagline{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.4px;
-  color:var(--muted);}
-.rule{height:1px; background:var(--line); margin:14px 0 2px;}
+  box-shadow:0 0 0 0 rgba(216,64,47,.55); animation:led 1.6s infinite;}
+@keyframes led{0%{box-shadow:0 0 0 0 rgba(216,64,47,.55);}
+  70%{box-shadow:0 0 0 7px rgba(216,64,47,0);}
+  100%{box-shadow:0 0 0 0 rgba(216,64,47,0);}}
 
-/* ---------- Barra de KPIs ---------- */
-.kpis{display:flex; border:1px solid var(--line); border-radius:6px;
-  overflow:hidden; margin:12px 0 2px; background:var(--surface);}
-.kpi{flex:1; padding:11px 18px; border-right:1px solid var(--line);}
-.kpi:last-child{border-right:none;}
-.kpi-l{font-family:var(--f-mono); font-size:9.5px; letter-spacing:2px;
-  text-transform:uppercase; color:var(--muted); display:block;}
-.kpi-v{font-family:var(--f-disp); font-weight:800; font-size:21px;
-  color:var(--text); line-height:1.25;}
-.kpi-v .u{font-family:var(--f-mono); font-size:10.5px; font-weight:600;
-  color:var(--gold); letter-spacing:1px;}
+/* Doble filete de periódico */
+.rule-thick{height:3px; background:var(--cream); opacity:.85; margin-top:12px;}
+.rule-thin{height:1px; background:var(--line); margin-top:3px;}
 
-/* ---------- Pestañas ---------- */
-.stTabs [data-baseweb="tab-list"]{gap:4px; border-bottom:1px solid var(--line);
-  background:transparent;}
-.stTabs [data-baseweb="tab"]{font-family:var(--f-mono); font-size:11px;
-  letter-spacing:2.2px; text-transform:uppercase; color:var(--muted);
-  background:transparent; border-radius:0; padding:6px 16px;}
-.stTabs [aria-selected="true"]{color:var(--gold) !important;}
-.stTabs [data-baseweb="tab-highlight"]{background-color:var(--gold);}
-.stTabs [data-baseweb="tab-border"]{background-color:var(--line);}
-
-/* ---------- Etiquetas de sección ---------- */
-.sec{font-family:var(--f-mono); font-size:12px; letter-spacing:2.4px;
-  text-transform:uppercase; color:var(--text); display:flex; align-items:center;
-  gap:9px; margin:6px 0 12px;}
-.sec::before{content:""; width:12px; height:2px; background:var(--gold);}
-.sub{font-family:var(--f-mono); font-size:10.5px; letter-spacing:1.8px;
-  text-transform:uppercase; color:var(--gold); margin:16px 0 7px;}
-
-/* ---------- Tarjeta de noticia (cable de prensa) ---------- */
-.wire{position:relative; padding:11px 6px 12px; border-bottom:1px solid var(--line);
-  transition:background .14s ease;}
-.wire:hover{background:var(--surface);}
-.wire::before{content:""; position:absolute; left:-6px; top:11px; bottom:12px;
-  width:2px; background:transparent; transition:background .14s ease;}
-.wire:hover::before{background:var(--gold);}
-.wire-top{display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:6px;}
-.cat{font-family:var(--f-mono); font-size:10px; font-weight:600; letter-spacing:1.3px;
-  display:inline-flex; align-items:center; gap:6px;}
-.cat::before{content:""; width:7px; height:7px; border-radius:2px;}
-.cat-Politica{color:var(--pol);} .cat-Politica::before{background:var(--pol);}
-.cat-Economia{color:var(--eco);} .cat-Economia::before{background:var(--eco);}
-.cat-Social{color:var(--soc);}  .cat-Social::before{background:var(--soc);}
-.src{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.6px;
-  text-transform:uppercase; color:var(--text); opacity:.78;}
-.time{font-family:var(--f-mono); font-size:10.5px; color:var(--muted); margin-left:auto;}
-.wire-title{font-family:var(--f-disp); font-weight:700; font-size:16.5px;
-  line-height:1.26; color:var(--text);}
-
-/* ---------- Botones ---------- */
-.stButton > button, .stDownloadButton > button{
-  font-family:var(--f-mono); font-size:10.5px; letter-spacing:1.4px;
-  text-transform:uppercase; border-radius:4px; border:1px solid var(--line);
-  background:transparent; color:var(--muted); padding:3px 12px; width:auto;
-  transition:all .14s ease;}
-.stButton > button:hover, .stDownloadButton > button:hover{
-  border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,.07);}
-.stButton > button:focus, .stDownloadButton > button:focus{box-shadow:none; color:var(--gold);}
-
-/* ---------- Controles (inputs / select) ---------- */
-div[data-baseweb="select"] > div{background:var(--surface); border-color:var(--line);
-  border-radius:4px; font-family:var(--f-mono); font-size:12px;}
-.stTextInput input{background:var(--surface); border:1px solid var(--line);
-  border-radius:4px; font-family:var(--f-mono); font-size:12.5px; color:var(--text);}
-.stTextInput input::placeholder{color:var(--muted);}
-[data-testid="stWidgetLabel"] label{font-family:var(--f-mono); font-size:10.5px;
-  letter-spacing:1.5px; text-transform:uppercase; color:var(--muted);}
-
-/* ---------- Visor central ---------- */
-.meta-line{font-family:var(--f-mono); font-size:11px; color:var(--muted);
-  letter-spacing:.4px; margin-bottom:2px;}
-.lead-title{font-family:var(--f-disp); font-weight:700; font-size:19px;
-  line-height:1.25; color:var(--text); margin:2px 0 8px;}
-.body-text{font-size:14.5px; line-height:1.6; color:var(--text);}
-.actor{font-size:13.5px; line-height:1.7; color:var(--text);}
-.actor::before{content:"—  "; color:var(--gold);}
-
-/* ---------- Laboratorio (ángulo / guion / CTA) ---------- */
-.angle{background:var(--surface); border:1px solid var(--line);
-  border-left:2px solid var(--gold); border-radius:4px; padding:13px 15px;
-  font-size:14.5px; line-height:1.5; color:var(--text);}
-.script{display:flex; gap:13px; padding:11px 2px; border-bottom:1px dashed var(--line);}
-.script:last-child{border-bottom:none;}
-.tc{font-family:var(--f-mono); font-size:13px; font-weight:600; color:var(--gold);
-  min-width:24px;}
-.script-body{font-size:14px; line-height:1.55; color:var(--text);}
-.tc-lbl{font-family:var(--f-mono); font-size:11.5px; color:var(--gold);
-  letter-spacing:.3px; display:block; margin-bottom:3px;}
-.cta{background:rgba(229,72,77,.08); border:1px solid rgba(229,72,77,.32);
-  border-left:2px solid var(--red); border-radius:4px; padding:13px 15px;
-  font-size:14.5px; line-height:1.5; color:var(--text); font-weight:500;}
-
-/* ---------- Archivo ---------- */
-.arch-row{display:flex; align-items:baseline; gap:12px; padding:10px 4px;
-  border-bottom:1px solid var(--line);}
-.arch-date{font-family:var(--f-mono); font-size:10.5px; color:var(--muted); min-width:130px;}
-.arch-title{font-family:var(--f-disp); font-weight:700; font-size:15px; color:var(--text);}
-[data-testid="stExpander"]{border:1px solid var(--line); border-radius:6px;
-  background:var(--surface);}
-[data-testid="stExpander"] summary{font-family:var(--f-mono); font-size:12px;
-  letter-spacing:.4px;}
-
-/* ---------- Estado vacío ---------- */
-.empty{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.6px;
-  color:var(--muted); border:1px dashed var(--line); border-radius:6px;
-  padding:22px 16px; text-align:center; line-height:1.6;}
-
-/* ---------- Scrollbar ---------- */
-::-webkit-scrollbar{width:9px; height:9px;}
-::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px;}
-::-webkit-scrollbar-thumb:hover{background:#2c3445;}
-
-/* ============================================================
-   CAPA DE ACABADO — textura, movimiento y micro-interacciones
-   ============================================================ */
-
-/* Textura de "scanlines" ultra sutil (identidad de terminal) */
-.stApp::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-  background:repeating-linear-gradient(0deg,
-    rgba(255,255,255,.012) 0 1px, transparent 1px 3px);}
-
-/* Selección de texto en oro (detalle de marca) */
-::selection{background:var(--gold); color:#0B0E14;}
-
-/* Reloj del encabezado */
-.clock{font-family:var(--f-mono); font-size:11px; letter-spacing:2px;
-  text-transform:uppercase; color:var(--muted); margin-left:18px;}
-.clock b{color:var(--text); font-weight:600;}
-
-/* Cinta de titulares (ticker de agencia de noticias) */
-.ticker-wrap{overflow:hidden; border:1px solid var(--line); border-left:none;
-  border-right:none; background:var(--surface); margin:12px 0 0; white-space:nowrap;
-  position:relative;}
+/* ---------- CINTA ÚLTIMA HORA ---------- */
+.ticker-wrap{overflow:hidden; border-bottom:1px solid var(--line);
+  background:var(--paper-d); margin:0; white-space:nowrap; position:relative;}
 .ticker-wrap::before{content:"ÚLTIMA HORA"; position:absolute; left:0; top:0; bottom:0;
-  display:flex; align-items:center; padding:0 14px; background:var(--red); color:#fff;
-  font-family:var(--f-mono); font-size:9.5px; font-weight:600; letter-spacing:2px;
-  z-index:2;}
+  display:flex; align-items:center; padding:0 14px; background:var(--red); color:var(--cream);
+  font-family:var(--f-mono); font-size:9.5px; font-weight:600; letter-spacing:2px; z-index:2;}
 .ticker{display:inline-block; white-space:nowrap; padding:8px 0 8px 130px;
-  font-family:var(--f-mono); font-size:11px; letter-spacing:.4px; color:var(--muted);
+  font-family:var(--f-mono); font-size:11px; letter-spacing:.4px; color:var(--cream-dim);
   animation:tick 120s linear infinite;}
 .ticker:hover{animation-play-state:paused;}
-.ticker b{color:var(--gold); font-weight:600;}
+.ticker b{color:var(--cream); font-weight:600;}
 .ticker .sep{color:var(--red); padding:0 14px;}
 @keyframes tick{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
 
-/* Entrada escalonada de las tarjetas del radar */
+/* ---------- FRANJA DE INDICADORES ---------- */
+.kpis{display:flex; border-bottom:1px solid var(--line); margin:0 0 4px;}
+.kpi{flex:1; padding:12px 18px 11px; border-right:1px solid var(--line);}
+.kpi:first-child{padding-left:4px;}
+.kpi:last-child{border-right:none;}
+.kpi-l{font-family:var(--f-mono); font-size:9px; letter-spacing:2.2px;
+  text-transform:uppercase; color:var(--cream-dim); display:block; margin-bottom:2px;}
+.kpi-v{font-family:var(--f-disp); font-weight:900; font-size:23px;
+  color:var(--cream); line-height:1.15; font-variant-numeric:tabular-nums;}
+.kpi-v .u{font-family:var(--f-mono); font-size:11px; font-weight:600;
+  color:var(--red); letter-spacing:1px;}
+
+/* ---------- Pestañas ---------- */
+.stTabs [data-baseweb="tab-list"]{gap:4px; border-bottom:1px solid var(--line);}
+.stTabs [data-baseweb="tab"]{font-family:var(--f-mono); font-size:11px;
+  letter-spacing:2.2px; text-transform:uppercase; color:var(--cream-dim);
+  background:transparent; border-radius:0; padding:6px 16px;}
+.stTabs [aria-selected="true"]{color:var(--red) !important;}
+.stTabs [data-baseweb="tab-highlight"]{background-color:var(--red);}
+.stTabs [data-baseweb="tab-border"]{background-color:var(--line);}
+
+/* ---------- Etiquetas de sección (con folio) ---------- */
+.sec{font-family:var(--f-mono); font-size:11.5px; letter-spacing:2.6px;
+  text-transform:uppercase; color:var(--cream); display:flex; align-items:baseline;
+  gap:10px; margin:8px 0 12px; border-bottom:1px solid var(--line); padding-bottom:8px;}
+.folio{color:var(--red); font-weight:600;}
+.sub{font-family:var(--f-mono); font-size:10px; letter-spacing:2px;
+  text-transform:uppercase; color:var(--red); margin:17px 0 7px;}
+
+/* ---------- Cable de prensa (tarjeta de noticia) ---------- */
 @keyframes rise{from{opacity:0; transform:translateY(7px);}to{opacity:1; transform:none;}}
-.wire{animation:rise .38s cubic-bezier(.2,.7,.3,1) both;}
+.wire{position:relative; padding:11px 6px 12px; border-bottom:1px solid var(--line);
+  transition:background .14s ease; animation:rise .38s cubic-bezier(.2,.7,.3,1) both;}
 .wire:nth-child(1){animation-delay:.02s;} .wire:nth-child(2){animation-delay:.05s;}
 .wire:nth-child(3){animation-delay:.08s;} .wire:nth-child(4){animation-delay:.11s;}
 .wire:nth-child(5){animation-delay:.14s;} .wire:nth-child(6){animation-delay:.17s;}
 .wire:nth-child(7){animation-delay:.20s;} .wire:nth-child(8){animation-delay:.23s;}
+.wire:hover{background:var(--paper-d);}
+.wire::before{content:""; position:absolute; left:-6px; top:11px; bottom:12px;
+  width:2px; background:transparent; transition:background .14s ease;}
+.wire:hover::before{background:var(--red);}
+.wire-top{display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:6px;}
+.cat{font-family:var(--f-mono); font-size:9.5px; font-weight:600; letter-spacing:1.4px;
+  text-transform:uppercase; display:inline-flex; align-items:center; gap:6px;}
+.cat::before{content:""; width:7px; height:7px; border-radius:1px;}
+.cat-Politica{color:var(--pol);} .cat-Politica::before{background:var(--pol);}
+.cat-Economia{color:var(--eco);} .cat-Economia::before{background:var(--eco);}
+.cat-Social{color:var(--soc);}  .cat-Social::before{background:var(--soc);}
+.src{font-family:var(--f-mono); font-size:10px; letter-spacing:.8px;
+  text-transform:uppercase; color:var(--cream); opacity:.72;}
+.time{font-family:var(--f-mono); font-size:10.5px; color:var(--cream-dim);
+  margin-left:auto; font-variant-numeric:tabular-nums;}
+.wire-title{font-family:var(--f-disp); font-weight:600; font-size:17px;
+  line-height:1.3; color:var(--cream);}
 
-/* Números tabulares en KPIs y horas (alineación perfecta) */
-.kpi-v, .time, .tc{font-variant-numeric:tabular-nums;}
-
-/* Botones: leve elevación al pasar el cursor */
-.stButton > button:hover, .stDownloadButton > button:hover{transform:translateY(-1px);}
+/* ---------- Botones ---------- */
+.stButton > button, .stDownloadButton > button{
+  font-family:var(--f-mono); font-size:10.5px; letter-spacing:1.6px;
+  text-transform:uppercase; border-radius:2px; border:1px solid var(--line);
+  background:transparent; color:var(--cream-dim); padding:3px 13px; width:auto;
+  transition:all .14s ease;}
+.stButton > button:hover, .stDownloadButton > button:hover{
+  border-color:var(--red); color:var(--red); background:var(--red-soft);
+  transform:translateY(-1px);}
 .stButton > button:active, .stDownloadButton > button:active{transform:translateY(0);}
+.stButton > button:focus, .stDownloadButton > button:focus{box-shadow:none; color:var(--red);}
 
-/* Spinner en oro (coherencia hasta en la carga) */
-.stSpinner > div{border-top-color:var(--gold) !important;}
+/* ---------- Controles ---------- */
+div[data-baseweb="select"] > div{background:var(--paper-d); border-color:var(--line);
+  border-radius:2px; font-family:var(--f-mono); font-size:12px; color:var(--cream);}
+.stTextInput input{background:var(--paper-d); border:1px solid var(--line);
+  border-radius:2px; font-family:var(--f-mono); font-size:12.5px; color:var(--cream);}
+.stTextInput input::placeholder{color:var(--cream-dim);}
+[data-testid="stWidgetLabel"] label{font-family:var(--f-mono); font-size:10px;
+  letter-spacing:1.8px; text-transform:uppercase; color:var(--cream-dim);}
 
-/* Los bloques del laboratorio también entran suave */
-.angle, .cta{animation:rise .4s ease both;}
-.script{animation:rise .4s ease both;}
+/* ---------- Visor central ---------- */
+.meta-line{font-family:var(--f-mono); font-size:11px; color:var(--cream-dim);
+  letter-spacing:.4px; margin-bottom:2px;}
+.lead-title{font-family:var(--f-disp); font-weight:600; font-size:21px;
+  line-height:1.28; color:var(--cream); margin:3px 0 8px;}
+.body-text{font-size:14.5px; line-height:1.62; color:var(--cream);}
+.actor{font-size:13.5px; line-height:1.75; color:var(--cream);}
+.actor::before{content:"—  "; color:var(--red);}
 
-/* Enlaces con subrayado fino al pasar el cursor */
-a:hover{border-bottom:1px solid var(--gold);}
+/* Medidor de urgencia */
+.urgencia{display:flex; align-items:center; gap:10px; margin:10px 0 2px;}
+.u-lbl{font-family:var(--f-mono); font-size:9.5px; letter-spacing:2px;
+  text-transform:uppercase; color:var(--cream-dim);}
+.u-blk{width:16px; height:8px; background:var(--line); border-radius:1px;}
+.u-blk.on{background:var(--red);}
+.u-vig{font-family:var(--f-mono); font-size:10.5px; color:var(--cream-dim);
+  margin-left:6px;}
+.u-vig b{color:var(--cream); font-weight:600;}
+
+/* ---------- Laboratorio ---------- */
+/* El ángulo es una "nota de papel" invertida: crema sobre tinta */
+.angle{background:var(--cream); color:#191410; border-radius:3px;
+  border-top:3px solid var(--red); padding:14px 16px;
+  font-family:var(--f-disp); font-size:15px; line-height:1.5; font-weight:500;
+  box-shadow:0 10px 26px rgba(0,0,0,.45); animation:rise .4s ease both;}
+.script{display:flex; gap:13px; padding:11px 2px; border-bottom:1px dashed var(--line);
+  animation:rise .4s ease both;}
+.script:last-child{border-bottom:none;}
+.tc{font-family:var(--f-mono); font-size:13px; font-weight:600; color:var(--red);
+  min-width:24px; font-variant-numeric:tabular-nums;}
+.script-body{font-size:14px; line-height:1.55; color:var(--cream);}
+.tc-lbl{font-family:var(--f-mono); font-size:11px; color:var(--red);
+  letter-spacing:.4px; display:block; margin-bottom:3px;}
+.cta{background:var(--red-soft); border:1px solid rgba(216,64,47,.35);
+  border-left:2px solid var(--red); border-radius:3px; padding:13px 15px;
+  font-size:14.5px; line-height:1.5; color:var(--cream); font-weight:500;
+  animation:rise .4s ease both;}
+
+/* Bloques de copy (st.code trae botón de copiar integrado) */
+[data-testid="stCode"], .stCode{border-radius:3px;}
+[data-testid="stCode"] pre, pre{background:var(--paper-d2) !important;
+  border:1px solid var(--line) !important; border-radius:3px !important;}
+[data-testid="stCode"] code, pre code{font-family:var(--f-mono) !important;
+  font-size:12.5px !important; color:var(--cream) !important; line-height:1.6 !important;}
+
+/* ---------- Archivo ---------- */
+[data-testid="stExpander"]{border:1px solid var(--line); border-radius:3px;
+  background:var(--paper-d);}
+[data-testid="stExpander"] summary{font-family:var(--f-mono); font-size:12px;
+  letter-spacing:.4px; color:var(--cream);}
+
+/* ---------- Estado vacío ---------- */
+.empty{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.6px;
+  color:var(--cream-dim); border:1px dashed var(--line); border-radius:3px;
+  padding:24px 16px; text-align:center; line-height:1.7;}
+
+/* ---------- Cargador y scrollbar ---------- */
+.stSpinner > div{border-top-color:var(--red) !important;}
+::-webkit-scrollbar{width:9px; height:9px;}
+::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px;}
+::-webkit-scrollbar-thumb:hover{background:#3a3125;}
 </style>
 """
 st.markdown(ESTILOS_CSS, unsafe_allow_html=True)
@@ -342,37 +369,45 @@ if "analisis_key" not in st.session_state:
 
 
 # ============================================================
-#  Encabezado (con reloj en vivo del render)
+#  Cabecera de diario
 # ============================================================
 DIAS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"]
 MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"]
 ahora = datetime.now()
 reloj = f"{DIAS[ahora.weekday()]} {ahora.day:02d} {MESES[ahora.month - 1]} · <b>{ahora.strftime('%H:%M')}</b>"
+numero_edicion = ahora.timetuple().tm_yday  # número de edición = día del año
 
 st.markdown(
     f"""
-    <div class="brand">
-        <span class="brand-mark"><b>RADAR</b> · POLÍTICO · COLOMBIA</span>
-        <span class="live"><span class="led"></span>En vivo</span>
-        <span class="clock">{reloj}</span>
+    <div class="mast">
+        <div class="dial"><span class="dial-sweep"></span><span class="dial-dot"></span></div>
+        <div>
+            <div class="mast-kicker">Boletín de coyuntura · Colombia · <b>Nº {numero_edicion:03d}</b></div>
+            <div class="mast-name">El Radar <em>Político</em></div>
+            <div class="mast-sub">Monitoreo de medios en tiempo real — análisis y guionización estratégica</div>
+        </div>
+        <div class="mast-right">
+            <span class="stamp">Uso<br>estratégico</span>
+            <div class="mast-meta">
+                <span class="clock">{reloj}</span>
+                <span class="live"><span class="led"></span>En vivo</span>
+            </div>
+        </div>
     </div>
-    <div class="headline">Radar de Coyuntura <span class="thin">/ Inteligencia editorial</span></div>
-    <div class="tagline">Monitoreo de medios colombianos en tiempo real · análisis y guionización estratégica</div>
-    <div class="rule"></div>
+    <div class="rule-thick"></div>
+    <div class="rule-thin"></div>
     """,
     unsafe_allow_html=True,
 )
 
 # ============================================================
-#  Cinta de titulares (ticker) + Barra de indicadores (KPIs)
+#  Cinta de titulares + franja de indicadores
 # ============================================================
 noticias = cargar_noticias()
 archivo = listar_analisis()
 fuentes_activas = sorted(set(n["fuente"] for n in noticias))
 ultima_senal = noticias[0]["fecha"].split("·")[-1].strip() if noticias else "—"
 
-# La cinta muestra los titulares más recientes en movimiento continuo.
-# (El contenido va duplicado para que el bucle sea perfecto e infinito.)
 if noticias:
     contenido_ticker = "".join(
         f"<b>{n['fuente'].upper()}</b> {n['titulo']}<span class='sep'>◆</span>"
@@ -438,14 +473,17 @@ tab_monitoreo, tab_archivo = st.tabs(["Monitoreo", "Archivo de análisis"])
 
 
 # ------------------------------------------------------------
-#  PESTAÑA 1 · MONITOREO (las tres columnas de trabajo)
+#  PESTAÑA 1 · MONITOREO
 # ------------------------------------------------------------
 with tab_monitoreo:
     col_radar, col_analisis, col_laboratorio = st.columns([5, 6, 5], gap="large")
 
-    # ---------- IZQUIERDA · RADAR ----------
+    # ---------- COL. 01 · RADAR ----------
     with col_radar:
-        st.markdown('<div class="sec">Radar de coyuntura</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="sec"><span class="folio">01</span> Radar de coyuntura</div>',
+            unsafe_allow_html=True,
+        )
 
         if not noticias_filtradas:
             st.markdown(
@@ -454,7 +492,6 @@ with tab_monitoreo:
                 unsafe_allow_html=True,
             )
 
-        # Contenedor con altura fija: el radar tiene su propio scroll.
         radar_scroll = st.container(height=680, border=False)
         with radar_scroll:
             for indice, noticia in enumerate(noticias_filtradas):
@@ -479,9 +516,12 @@ with tab_monitoreo:
                     st.session_state.analisis = None
                     st.rerun()
 
-    # ---------- CENTRO · ANÁLISIS ----------
+    # ---------- COL. 02 · VISOR ----------
     with col_analisis:
-        st.markdown('<div class="sec">Visor de análisis</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="sec"><span class="folio">02</span> Visor de análisis</div>',
+            unsafe_allow_html=True,
+        )
         noticia = st.session_state.noticia_elegida
 
         if noticia is None:
@@ -525,6 +565,23 @@ with tab_monitoreo:
 
             analisis = st.session_state.analisis
             if analisis:
+                # --- Medidor de urgencia + vigencia (si el análisis los trae) ---
+                urgencia = int(analisis.get("urgencia") or 0)
+                vigencia = analisis.get("vigencia") or ""
+                if urgencia:
+                    bloques = "".join(
+                        f'<span class="u-blk {"on" if i < urgencia else ""}"></span>'
+                        for i in range(5)
+                    )
+                    texto_vigencia = (
+                        f'<span class="u-vig">vigencia <b>{vigencia}</b></span>' if vigencia else ""
+                    )
+                    st.markdown(
+                        f'<div class="urgencia"><span class="u-lbl">Urgencia</span>'
+                        f"{bloques}{texto_vigencia}</div>",
+                        unsafe_allow_html=True,
+                    )
+
                 st.markdown('<div class="sub">Contexto histórico</div>', unsafe_allow_html=True)
                 st.markdown(
                     f'<div class="body-text">{analisis["contexto_historico"]}</div>',
@@ -543,15 +600,18 @@ with tab_monitoreo:
                     unsafe_allow_html=True,
                 )
 
-    # ---------- DERECHA · LABORATORIO ----------
+    # ---------- COL. 03 · LABORATORIO ----------
     with col_laboratorio:
-        st.markdown('<div class="sec">Laboratorio de narrativas</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="sec"><span class="folio">03</span> Laboratorio de narrativas</div>',
+            unsafe_allow_html=True,
+        )
         analisis = st.session_state.analisis
 
         if analisis is None:
             st.markdown(
-                '<div class="empty">El ángulo, el guion y el llamado<br>'
-                "a la acción aparecerán aquí.</div>",
+                '<div class="empty">El ángulo, el guion, el CTA y el copy<br>'
+                "para redes aparecerán aquí.</div>",
                 unsafe_allow_html=True,
             )
         else:
@@ -575,7 +635,31 @@ with tab_monitoreo:
                 unsafe_allow_html=True,
             )
 
-            # --- Exportar guion como .txt (para teleprompter) ---
+            # --- COPY PARA REDES (nuevo): títulos, caption y hashtags con botón copiar ---
+            copys = analisis.get("copys") or {}
+            if copys:
+                st.markdown(
+                    '<div class="sub">Copy para redes · pulsa el ícono para copiar</div>',
+                    unsafe_allow_html=True,
+                )
+                titulos = copys.get("titulos_video") or []
+                if titulos:
+                    st.code(
+                        "\n".join(f"{i}. {t}" for i, t in enumerate(titulos, start=1)),
+                        language=None,
+                    )
+                if copys.get("caption"):
+                    st.code(copys["caption"], language=None)
+                if copys.get("hashtags"):
+                    st.code(" ".join(copys["hashtags"]), language=None)
+            else:
+                st.markdown(
+                    '<div class="meta-line">Este análisis es antiguo y no incluye copy '
+                    "para redes: vuelve a analizar la noticia para generarlo.</div>",
+                    unsafe_allow_html=True,
+                )
+
+            # --- Exportar paquete completo como .txt ---
             titulo_actual = (
                 st.session_state.noticia_elegida["titulo"]
                 if st.session_state.noticia_elegida
@@ -583,18 +667,21 @@ with tab_monitoreo:
             )
             st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
             st.download_button(
-                "Descargar guion (.txt)",
+                "Descargar paquete (.txt)",
                 data=guion_a_texto(titulo_actual, analisis, enfoque_visible),
-                file_name="guion-radar-politico.txt",
+                file_name="paquete-radar-politico.txt",
                 mime="text/plain",
             )
 
 
 # ------------------------------------------------------------
-#  PESTAÑA 2 · ARCHIVO (historial de análisis generados)
+#  PESTAÑA 2 · ARCHIVO
 # ------------------------------------------------------------
 with tab_archivo:
-    st.markdown('<div class="sec">Archivo de análisis</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sec"><span class="folio">04</span> Archivo de análisis</div>',
+        unsafe_allow_html=True,
+    )
 
     if not archivo:
         st.markdown(
@@ -628,11 +715,25 @@ with tab_archivo:
                     f'<div class="cta">{datos.get("llamado_a_la_accion", "")}</div>',
                     unsafe_allow_html=True,
                 )
+                copys = datos.get("copys") or {}
+                if copys:
+                    st.markdown('<div class="sub">Copy para redes</div>', unsafe_allow_html=True)
+                    if copys.get("titulos_video"):
+                        st.code(
+                            "\n".join(
+                                f"{j}. {t}" for j, t in enumerate(copys["titulos_video"], start=1)
+                            ),
+                            language=None,
+                        )
+                    if copys.get("caption"):
+                        st.code(copys["caption"], language=None)
+                    if copys.get("hashtags"):
+                        st.code(" ".join(copys["hashtags"]), language=None)
                 st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
                 st.download_button(
-                    "Descargar guion (.txt)",
+                    "Descargar paquete (.txt)",
                     data=guion_a_texto(registro["titulo"], datos, "Archivo"),
-                    file_name=f"guion-{i + 1}.txt",
+                    file_name=f"paquete-{i + 1}.txt",
                     mime="text/plain",
                     key=f"dl_{i}",
                 )

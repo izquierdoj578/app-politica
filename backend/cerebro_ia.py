@@ -126,6 +126,17 @@ explicaciones fuera del JSON) con estas llaves exactas:
     4. "Cuerpo · Conexión con nuestra visión de derecha: ..."
     5. "Cierre + CTA: ..."  (mensaje contundente + pregunta para los comentarios)
 - "llamado_a_la_accion": texto con la pregunta final del CTA (la misma del bloque 5).
+- "urgencia": número entero de 1 a 5. Qué tan caliente está el tema para contenido
+  reactivo AHORA (5 = grabar hoy mismo; 1 = tema frío, puede esperar).
+- "vigencia": texto muy corto con la ventana de relevancia estimada del tema
+  (ej. "24-48 horas", "toda la semana", "hasta el debate").
+- "copys": objeto con el copy listo para publicar en redes:
+    - "titulos_video": lista de EXACTAMENTE 3 títulos cortos y magnéticos para el
+      video (máx. 60 caracteres cada uno, sin comillas, estilo viral pero serio).
+    - "caption": descripción para TikTok/Reels/Shorts (2-3 líneas: gancho + contexto
+      mínimo + invitación al debate; SIN hashtags aquí).
+    - "hashtags": lista de 8 a 12 hashtags relevantes en Colombia, cada uno
+      empezando con "#" (mezcla temas del momento y comunidad política).
 """
 
 

@@ -1,15 +1,16 @@
 # ============================================================
-#  TEMA VISUAL GLOBAL — "Terminal de inteligencia"
-#  Cambia los colores (formato hexadecimal #RRGGBB), guarda y
-#  recarga la app. (El diseño fino vive en app.py → :root)
+#  TEMA VISUAL GLOBAL — "Boletín de inteligencia nocturno"
+#  Tinta cálida + crema de papel + rojo editorial.
+#  Cambia los colores (formato #RRGGBB), guarda y recarga.
+#  (El diseño fino vive en app.py → bloque :root)
 # ============================================================
 
 [theme]
 base = "dark"
-primaryColor = "#C9A84C"               # Acento oro editorial
-backgroundColor = "#0B0E14"            # Fondo tinta (casi negro)
-secondaryBackgroundColor = "#11151D"   # Superficies
-textColor = "#E7E9EE"                  # Texto
+primaryColor = "#D8402F"               # Rojo editorial (marca)
+backgroundColor = "#0F0C08"            # Fondo tinta cálida
+secondaryBackgroundColor = "#171310"   # Superficies
+textColor = "#EFE7D8"                  # Crema de papel
 font = "sans serif"
 
 [server]
