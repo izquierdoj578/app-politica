@@ -1,29 +1,36 @@
 """
 ============================================================
- DASHBOARD DE COMUNICACIÓN POLÍTICA  —  PANTALLA PRINCIPAL
+ RADAR POLÍTICO — PANTALLA PRINCIPAL
 ============================================================
 
 Diseño: "Terminal de inteligencia / cable de prensa".
 Tipografía: Archivo (titulares) + IBM Plex Sans (texto) + IBM Plex Mono (datos).
 
+Secciones:
+  · Barra de indicadores (KPIs)
+  · Pestaña MONITOREO: radar con filtros + visor de análisis + laboratorio
+  · Pestaña ARCHIVO: historial de todos los análisis generados
+  · Exportación de guiones a .txt (para teleprompter)
+
 Para iniciarlo:   streamlit run app.py
+(O doble clic en "Abrir Radar Politico.bat" del Escritorio.)
 
 ------------------------------------------------------------
- 🎨  ¿CAMBIAR COLORES?
- - Todos los colores están en el bloque :root (busca "PALETA"
-   más abajo). Cambia un hex, guarda y recarga el navegador.
+ 🎨  ¿CAMBIAR COLORES?  Busca el bloque ":root" (PALETA) abajo:
+ cambia un hex, guarda y recarga el navegador.
 ------------------------------------------------------------
 """
 
+from datetime import datetime
+
 import streamlit as st
 
-from backend.cache_db import guardar_analisis, obtener_analisis
+from backend.cache_db import guardar_analisis, listar_analisis, obtener_analisis
 from backend.cerebro_ia import analizar_noticia
 from backend.noticias import obtener_noticias
 
 # ============================================================
-#  ENFOQUES DEL GUION (lo que aparece en el desplegable)
-#  Izquierda: texto visible. Derecha: código interno.
+#  ENFOQUES DEL GUION (desplegable)
 # ============================================================
 ENFOQUES_UI = {
     "Automático": "auto",
@@ -35,31 +42,55 @@ ENFOQUES_UI = {
 st.set_page_config(page_title="Radar Político", page_icon="📡", layout="wide")
 
 
-def bloque_guion_html(bloque) -> str:
-    """Convierte un bloque del guion a HTML, sin importar cómo lo devuelva la IA.
+# ============================================================
+#  FUNCIONES DE APOYO (no tocan diseño)
+# ============================================================
+def partes_bloque(bloque) -> tuple[str, str]:
+    """Separa un bloque del guion en (etiqueta, texto), venga como venga.
 
-    La IA a veces entrega cada bloque como texto ("Gancho (0-5s): ...") y otras
-    como objeto ({"etiqueta": "...", "texto": "..."}). Esta función maneja ambos
-    y separa la etiqueta (en oro) del texto, para que siempre se vea ordenado.
+    La IA a veces entrega texto ("Gancho (0-5s): ...") y otras un objeto
+    ({"etiqueta": ..., "texto": ...}). Esta función tolera ambos formatos.
     """
     if isinstance(bloque, dict):
-        etiqueta = str(bloque.get("etiqueta", "")).strip()
-        texto = str(bloque.get("texto", "")).strip()
-    else:
-        texto_completo = str(bloque)
-        if ":" in texto_completo:
-            etiqueta, texto = texto_completo.split(":", 1)
-            etiqueta = etiqueta.strip() + ":"
-            texto = texto.strip()
-        else:
-            etiqueta, texto = "", texto_completo
+        return str(bloque.get("etiqueta", "")).strip(), str(bloque.get("texto", "")).strip()
+    texto_completo = str(bloque)
+    if ":" in texto_completo:
+        etiqueta, texto = texto_completo.split(":", 1)
+        return etiqueta.strip() + ":", texto.strip()
+    return "", texto_completo
 
+
+def bloque_guion_html(bloque) -> str:
+    """Convierte un bloque del guion a HTML (etiqueta en oro + texto)."""
+    etiqueta, texto = partes_bloque(bloque)
     if etiqueta:
         return f'<span class="tc-lbl">{etiqueta}</span>{texto}'
     return texto
 
+
+def guion_a_texto(titulo: str, analisis: dict, enfoque_visible: str) -> str:
+    """Arma el guion como texto plano para descargar (.txt de teleprompter)."""
+    lineas = [
+        "RADAR POLÍTICO — GUION PARA VIDEO",
+        f"Noticia: {titulo}",
+        f"Enfoque: {enfoque_visible}",
+        f"Generado: {datetime.now().strftime('%d/%m/%Y %H:%M')}",
+        "",
+        "ÁNGULO",
+        analisis.get("angulo_recomendado", ""),
+        "",
+        "GUION",
+    ]
+    for numero, bloque in enumerate(analisis.get("guion_base", []), start=1):
+        etiqueta, texto = partes_bloque(bloque)
+        lineas.append(f"{numero:02d} · {etiqueta} {texto}".strip())
+        lineas.append("")
+    lineas += ["LLAMADO A LA ACCIÓN", analisis.get("llamado_a_la_accion", "")]
+    return "\n".join(lineas)
+
+
 # ============================================================
-#  ESTILOS  —  todo el diseño vive aquí
+#  ESTILOS — todo el diseño vive aquí
 # ============================================================
 ESTILOS_CSS = """
 <style>
@@ -85,7 +116,7 @@ ESTILOS_CSS = """
 
 /* ---------- Limpieza del cromo de Streamlit ---------- */
 [data-testid="stHeader"], header, #MainMenu, footer {visibility:hidden; height:0;}
-.block-container{padding-top:1.4rem; padding-bottom:2.5rem; max-width:1560px;}
+.block-container{padding-top:1.3rem; padding-bottom:2.5rem; max-width:1560px;}
 
 html, body, .stApp, [data-testid="stAppViewContainer"]{
   background:var(--bg); color:var(--text); font-family:var(--f-body);
@@ -109,12 +140,34 @@ hr {border-color:var(--line);}
   70%{box-shadow:0 0 0 7px rgba(229,72,77,0);}
   100%{box-shadow:0 0 0 0 rgba(229,72,77,0);}
 }
-.headline{font-family:var(--f-disp); font-weight:800; font-size:36px;
+.headline{font-family:var(--f-disp); font-weight:800; font-size:34px;
   letter-spacing:-.7px; line-height:1.02; margin:12px 0 3px;}
 .headline .thin{color:var(--muted); font-weight:600;}
 .tagline{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.4px;
   color:var(--muted);}
-.rule{height:1px; background:var(--line); margin:16px 0 4px;}
+.rule{height:1px; background:var(--line); margin:14px 0 2px;}
+
+/* ---------- Barra de KPIs ---------- */
+.kpis{display:flex; border:1px solid var(--line); border-radius:6px;
+  overflow:hidden; margin:12px 0 2px; background:var(--surface);}
+.kpi{flex:1; padding:11px 18px; border-right:1px solid var(--line);}
+.kpi:last-child{border-right:none;}
+.kpi-l{font-family:var(--f-mono); font-size:9.5px; letter-spacing:2px;
+  text-transform:uppercase; color:var(--muted); display:block;}
+.kpi-v{font-family:var(--f-disp); font-weight:800; font-size:21px;
+  color:var(--text); line-height:1.25;}
+.kpi-v .u{font-family:var(--f-mono); font-size:10.5px; font-weight:600;
+  color:var(--gold); letter-spacing:1px;}
+
+/* ---------- Pestañas ---------- */
+.stTabs [data-baseweb="tab-list"]{gap:4px; border-bottom:1px solid var(--line);
+  background:transparent;}
+.stTabs [data-baseweb="tab"]{font-family:var(--f-mono); font-size:11px;
+  letter-spacing:2.2px; text-transform:uppercase; color:var(--muted);
+  background:transparent; border-radius:0; padding:6px 16px;}
+.stTabs [aria-selected="true"]{color:var(--gold) !important;}
+.stTabs [data-baseweb="tab-highlight"]{background-color:var(--gold);}
+.stTabs [data-baseweb="tab-border"]{background-color:var(--line);}
 
 /* ---------- Etiquetas de sección ---------- */
 .sec{font-family:var(--f-mono); font-size:12px; letter-spacing:2.4px;
@@ -124,7 +177,7 @@ hr {border-color:var(--line);}
 .sub{font-family:var(--f-mono); font-size:10.5px; letter-spacing:1.8px;
   text-transform:uppercase; color:var(--gold); margin:16px 0 7px;}
 
-/* ---------- Tarjeta de noticia (estilo cable de prensa) ---------- */
+/* ---------- Tarjeta de noticia (cable de prensa) ---------- */
 .wire{position:relative; padding:11px 6px 12px; border-bottom:1px solid var(--line);
   transition:background .14s ease;}
 .wire:hover{background:var(--surface);}
@@ -145,17 +198,21 @@ hr {border-color:var(--line);}
   line-height:1.26; color:var(--text);}
 
 /* ---------- Botones ---------- */
-.stButton > button{font-family:var(--f-mono); font-size:10.5px; letter-spacing:1.4px;
+.stButton > button, .stDownloadButton > button{
+  font-family:var(--f-mono); font-size:10.5px; letter-spacing:1.4px;
   text-transform:uppercase; border-radius:4px; border:1px solid var(--line);
   background:transparent; color:var(--muted); padding:3px 12px; width:auto;
   transition:all .14s ease;}
-.stButton > button:hover{border-color:var(--gold); color:var(--gold);
-  background:rgba(201,168,76,.07);}
-.stButton > button:focus{box-shadow:none; color:var(--gold);}
+.stButton > button:hover, .stDownloadButton > button:hover{
+  border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,.07);}
+.stButton > button:focus, .stDownloadButton > button:focus{box-shadow:none; color:var(--gold);}
 
-/* ---------- Selectbox ---------- */
+/* ---------- Controles (inputs / select) ---------- */
 div[data-baseweb="select"] > div{background:var(--surface); border-color:var(--line);
   border-radius:4px; font-family:var(--f-mono); font-size:12px;}
+.stTextInput input{background:var(--surface); border:1px solid var(--line);
+  border-radius:4px; font-family:var(--f-mono); font-size:12.5px; color:var(--text);}
+.stTextInput input::placeholder{color:var(--muted);}
 [data-testid="stWidgetLabel"] label{font-family:var(--f-mono); font-size:10.5px;
   letter-spacing:1.5px; text-transform:uppercase; color:var(--muted);}
 
@@ -182,6 +239,16 @@ div[data-baseweb="select"] > div{background:var(--surface); border-color:var(--l
 .cta{background:rgba(229,72,77,.08); border:1px solid rgba(229,72,77,.32);
   border-left:2px solid var(--red); border-radius:4px; padding:13px 15px;
   font-size:14.5px; line-height:1.5; color:var(--text); font-weight:500;}
+
+/* ---------- Archivo ---------- */
+.arch-row{display:flex; align-items:baseline; gap:12px; padding:10px 4px;
+  border-bottom:1px solid var(--line);}
+.arch-date{font-family:var(--f-mono); font-size:10.5px; color:var(--muted); min-width:130px;}
+.arch-title{font-family:var(--f-disp); font-weight:700; font-size:15px; color:var(--text);}
+[data-testid="stExpander"]{border:1px solid var(--line); border-radius:6px;
+  background:var(--surface);}
+[data-testid="stExpander"] summary{font-family:var(--f-mono); font-size:12px;
+  letter-spacing:.4px;}
 
 /* ---------- Estado vacío ---------- */
 .empty{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.6px;
@@ -232,13 +299,46 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Fila de controles
-ctrl_izq, ctrl_med, ctrl_der = st.columns([1, 1, 2])
-with ctrl_izq:
+# ============================================================
+#  Barra de indicadores (KPIs)
+# ============================================================
+noticias = cargar_noticias()
+archivo = listar_analisis()
+fuentes_activas = sorted(set(n["fuente"] for n in noticias))
+ultima_senal = noticias[0]["fecha"].split("·")[-1].strip() if noticias else "—"
+
+st.markdown(
+    f"""
+    <div class="kpis">
+        <div class="kpi"><span class="kpi-l">Señales monitoreadas</span>
+            <span class="kpi-v">{len(noticias)}</span></div>
+        <div class="kpi"><span class="kpi-l">Fuentes activas</span>
+            <span class="kpi-v">{len(fuentes_activas)}</span></div>
+        <div class="kpi"><span class="kpi-l">Última señal</span>
+            <span class="kpi-v"><span class="u">{ultima_senal}</span></span></div>
+        <div class="kpi"><span class="kpi-l">Análisis en archivo</span>
+            <span class="kpi-v">{len(archivo)}</span></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ============================================================
+#  Controles: actualizar · búsqueda · categoría · medio · enfoque
+# ============================================================
+c1, c2, c3, c4, c5 = st.columns([0.9, 1.6, 1.1, 1.2, 1.4])
+with c1:
+    st.markdown('<div style="height:26px"></div>', unsafe_allow_html=True)
     if st.button("Actualizar"):
         st.cache_data.clear()
         st.rerun()
-with ctrl_der:
+with c2:
+    busqueda = st.text_input("Buscar", placeholder="Palabra clave en titulares…")
+with c3:
+    filtro_cat = st.selectbox("Categoría", ["Todas", "Política", "Economía", "Social"])
+with c4:
+    filtro_fuente = st.selectbox("Medio", ["Todos"] + fuentes_activas)
+with c5:
     enfoque_visible = st.selectbox(
         "Enfoque del guion",
         list(ENFOQUES_UI.keys()),
@@ -247,123 +347,216 @@ with ctrl_der:
     )
 enfoque_actual = ENFOQUES_UI[enfoque_visible]
 
+# Aplicamos los filtros a la lista de noticias.
+noticias_filtradas = [
+    n for n in noticias
+    if (filtro_cat == "Todas" or n["categoria"] == filtro_cat)
+    and (filtro_fuente == "Todos" or n["fuente"] == filtro_fuente)
+    and (not busqueda or busqueda.lower() in n["titulo"].lower())
+]
+
 # ============================================================
-#  Tres columnas
+#  Pestañas: MONITOREO · ARCHIVO
 # ============================================================
-col_radar, col_analisis, col_laboratorio = st.columns([5, 6, 5], gap="large")
+tab_monitoreo, tab_archivo = st.tabs(["Monitoreo", "Archivo de análisis"])
 
 
-# ---------- IZQUIERDA · RADAR ----------
-with col_radar:
-    st.markdown('<div class="sec">Radar de coyuntura</div>', unsafe_allow_html=True)
-    noticias = cargar_noticias()
+# ------------------------------------------------------------
+#  PESTAÑA 1 · MONITOREO (las tres columnas de trabajo)
+# ------------------------------------------------------------
+with tab_monitoreo:
+    col_radar, col_analisis, col_laboratorio = st.columns([5, 6, 5], gap="large")
 
-    if not noticias:
-        st.markdown(
-            '<div class="empty">Sin noticias por ahora.<br>Revisa tu conexión o backend/fuentes.py.</div>',
-            unsafe_allow_html=True,
-        )
+    # ---------- IZQUIERDA · RADAR ----------
+    with col_radar:
+        st.markdown('<div class="sec">Radar de coyuntura</div>', unsafe_allow_html=True)
 
-    for indice, noticia in enumerate(noticias):
-        clase_categoria = (
-            noticia["categoria"].replace("í", "i").replace("á", "a").replace("ó", "o")
-        )
-        st.markdown(
-            f"""
-            <div class="wire">
-                <div class="wire-top">
-                    <span class="cat cat-{clase_categoria}">{noticia['categoria']}</span>
-                    <span class="src">{noticia['fuente']}</span>
-                    <span class="time">{noticia['fecha']}</span>
-                </div>
-                <div class="wire-title">{noticia['titulo']}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("Analizar →", key=f"btn_{indice}"):
-            st.session_state.noticia_elegida = noticia
-            st.session_state.analisis = None
-            st.rerun()
-
-
-# ---------- CENTRO · ANÁLISIS ----------
-with col_analisis:
-    st.markdown('<div class="sec">Visor de análisis</div>', unsafe_allow_html=True)
-    noticia = st.session_state.noticia_elegida
-
-    if noticia is None:
-        st.markdown(
-            '<div class="empty">Selecciona una noticia del radar<br>y pulsa «Analizar» para ver el análisis aquí.</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            f'<div class="meta-line">{noticia["fuente"]} · {noticia["fecha"]} · '
-            f'<a href="{noticia["enlace"]}" target="_blank">nota original</a></div>'
-            f'<div class="lead-title">{noticia["titulo"]}</div>'
-            f'<div class="meta-line">Enfoque activo: {enfoque_visible}</div>',
-            unsafe_allow_html=True,
-        )
-
-        clave_actual = (noticia["titulo"], enfoque_actual)
-        if st.session_state.analisis_key != clave_actual:
-            st.session_state.analisis = None
-            st.session_state.analisis_key = clave_actual
-
-        if st.session_state.analisis is None:
-            cacheado = obtener_analisis(noticia["titulo"], enfoque_actual)
-            if cacheado:
-                st.session_state.analisis = cacheado
-                st.toast("Análisis recuperado de la caché.")
-            else:
-                try:
-                    with st.spinner("Analizando la noticia…"):
-                        resultado = analizar_noticia(
-                            noticia["titulo"], noticia["resumen"], enfoque_actual
-                        )
-                    guardar_analisis(noticia["titulo"], resultado, enfoque_actual)
-                    st.session_state.analisis = resultado
-                except Exception as error:
-                    st.error(
-                        "No se pudo generar el análisis. Revisa tu clave "
-                        f"GEMINI_API_KEY e internet.\n\nDetalle técnico: {error}"
-                    )
-
-        analisis = st.session_state.analisis
-        if analisis:
-            st.markdown('<div class="sub">Contexto histórico</div>', unsafe_allow_html=True)
-            st.markdown(f'<div class="body-text">{analisis["contexto_historico"]}</div>', unsafe_allow_html=True)
-
-            st.markdown('<div class="sub">Actores involucrados</div>', unsafe_allow_html=True)
-            actores = "".join(f'<div class="actor">{a}</div>' for a in analisis["actores_involucrados"])
-            st.markdown(actores, unsafe_allow_html=True)
-
-            st.markdown('<div class="sub">Por qué es importante</div>', unsafe_allow_html=True)
-            st.markdown(f'<div class="body-text">{analisis["por_que_importante"]}</div>', unsafe_allow_html=True)
-
-
-# ---------- DERECHA · LABORATORIO ----------
-with col_laboratorio:
-    st.markdown('<div class="sec">Laboratorio de narrativas</div>', unsafe_allow_html=True)
-    analisis = st.session_state.analisis
-
-    if analisis is None:
-        st.markdown(
-            '<div class="empty">El ángulo, el guion y el llamado<br>a la acción aparecerán aquí.</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown('<div class="sub">Ángulo recomendado</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="angle">{analisis["angulo_recomendado"]}</div>', unsafe_allow_html=True)
-
-        st.markdown('<div class="sub">Guion · listo para grabar</div>', unsafe_allow_html=True)
-        for paso, punto in enumerate(analisis["guion_base"], start=1):
+        if not noticias_filtradas:
             st.markdown(
-                f'<div class="script"><span class="tc">{paso:02d}</span>'
-                f'<div class="script-body">{bloque_guion_html(punto)}</div></div>',
+                '<div class="empty">Sin resultados con esos filtros.<br>'
+                "Prueba con otra palabra, categoría o medio.</div>",
                 unsafe_allow_html=True,
             )
 
-        st.markdown('<div class="sub">Llamado a la acción</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="cta">{analisis["llamado_a_la_accion"]}</div>', unsafe_allow_html=True)
+        # Contenedor con altura fija: el radar tiene su propio scroll.
+        radar_scroll = st.container(height=680, border=False)
+        with radar_scroll:
+            for indice, noticia in enumerate(noticias_filtradas):
+                clase_categoria = (
+                    noticia["categoria"].replace("í", "i").replace("á", "a").replace("ó", "o")
+                )
+                st.markdown(
+                    f"""
+                    <div class="wire">
+                        <div class="wire-top">
+                            <span class="cat cat-{clase_categoria}">{noticia['categoria']}</span>
+                            <span class="src">{noticia['fuente']}</span>
+                            <span class="time">{noticia['fecha']}</span>
+                        </div>
+                        <div class="wire-title">{noticia['titulo']}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.button("Analizar →", key=f"btn_{indice}"):
+                    st.session_state.noticia_elegida = noticia
+                    st.session_state.analisis = None
+                    st.rerun()
+
+    # ---------- CENTRO · ANÁLISIS ----------
+    with col_analisis:
+        st.markdown('<div class="sec">Visor de análisis</div>', unsafe_allow_html=True)
+        noticia = st.session_state.noticia_elegida
+
+        if noticia is None:
+            st.markdown(
+                '<div class="empty">Selecciona una noticia del radar<br>'
+                "y pulsa «Analizar» para ver el análisis aquí.</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                f'<div class="meta-line">{noticia["fuente"]} · {noticia["fecha"]} · '
+                f'<a href="{noticia["enlace"]}" target="_blank">nota original</a></div>'
+                f'<div class="lead-title">{noticia["titulo"]}</div>'
+                f'<div class="meta-line">Enfoque activo: {enfoque_visible}</div>',
+                unsafe_allow_html=True,
+            )
+
+            clave_actual = (noticia["titulo"], enfoque_actual)
+            if st.session_state.analisis_key != clave_actual:
+                st.session_state.analisis = None
+                st.session_state.analisis_key = clave_actual
+
+            if st.session_state.analisis is None:
+                cacheado = obtener_analisis(noticia["titulo"], enfoque_actual)
+                if cacheado:
+                    st.session_state.analisis = cacheado
+                    st.toast("Análisis recuperado de la caché.")
+                else:
+                    try:
+                        with st.spinner("Analizando la noticia…"):
+                            resultado = analizar_noticia(
+                                noticia["titulo"], noticia["resumen"], enfoque_actual
+                            )
+                        guardar_analisis(noticia["titulo"], resultado, enfoque_actual)
+                        st.session_state.analisis = resultado
+                    except Exception as error:
+                        st.error(
+                            "No se pudo generar el análisis. Revisa tu clave "
+                            f"GEMINI_API_KEY e internet.\n\nDetalle técnico: {error}"
+                        )
+
+            analisis = st.session_state.analisis
+            if analisis:
+                st.markdown('<div class="sub">Contexto histórico</div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="body-text">{analisis["contexto_historico"]}</div>',
+                    unsafe_allow_html=True,
+                )
+
+                st.markdown('<div class="sub">Actores involucrados</div>', unsafe_allow_html=True)
+                actores = "".join(
+                    f'<div class="actor">{a}</div>' for a in analisis["actores_involucrados"]
+                )
+                st.markdown(actores, unsafe_allow_html=True)
+
+                st.markdown('<div class="sub">Por qué es importante</div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="body-text">{analisis["por_que_importante"]}</div>',
+                    unsafe_allow_html=True,
+                )
+
+    # ---------- DERECHA · LABORATORIO ----------
+    with col_laboratorio:
+        st.markdown('<div class="sec">Laboratorio de narrativas</div>', unsafe_allow_html=True)
+        analisis = st.session_state.analisis
+
+        if analisis is None:
+            st.markdown(
+                '<div class="empty">El ángulo, el guion y el llamado<br>'
+                "a la acción aparecerán aquí.</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown('<div class="sub">Ángulo recomendado</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="angle">{analisis["angulo_recomendado"]}</div>',
+                unsafe_allow_html=True,
+            )
+
+            st.markdown('<div class="sub">Guion · listo para grabar</div>', unsafe_allow_html=True)
+            for paso, punto in enumerate(analisis["guion_base"], start=1):
+                st.markdown(
+                    f'<div class="script"><span class="tc">{paso:02d}</span>'
+                    f'<div class="script-body">{bloque_guion_html(punto)}</div></div>',
+                    unsafe_allow_html=True,
+                )
+
+            st.markdown('<div class="sub">Llamado a la acción</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="cta">{analisis["llamado_a_la_accion"]}</div>',
+                unsafe_allow_html=True,
+            )
+
+            # --- Exportar guion como .txt (para teleprompter) ---
+            titulo_actual = (
+                st.session_state.noticia_elegida["titulo"]
+                if st.session_state.noticia_elegida
+                else "Guion"
+            )
+            st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
+            st.download_button(
+                "Descargar guion (.txt)",
+                data=guion_a_texto(titulo_actual, analisis, enfoque_visible),
+                file_name="guion-radar-politico.txt",
+                mime="text/plain",
+            )
+
+
+# ------------------------------------------------------------
+#  PESTAÑA 2 · ARCHIVO (historial de análisis generados)
+# ------------------------------------------------------------
+with tab_archivo:
+    st.markdown('<div class="sec">Archivo de análisis</div>', unsafe_allow_html=True)
+
+    if not archivo:
+        st.markdown(
+            '<div class="empty">Todavía no hay análisis guardados.<br>'
+            "Cada análisis que generes queda archivado aquí automáticamente.</div>",
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f'<div class="meta-line">{len(archivo)} análisis guardados · '
+            "los más recientes primero</div>",
+            unsafe_allow_html=True,
+        )
+        for i, registro in enumerate(archivo):
+            datos = registro["datos"]
+            with st.expander(f"{registro['creado']}  ·  {registro['titulo']}"):
+                st.markdown('<div class="sub">Ángulo</div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="angle">{datos.get("angulo_recomendado", "")}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown('<div class="sub">Guion</div>', unsafe_allow_html=True)
+                for paso, punto in enumerate(datos.get("guion_base", []), start=1):
+                    st.markdown(
+                        f'<div class="script"><span class="tc">{paso:02d}</span>'
+                        f'<div class="script-body">{bloque_guion_html(punto)}</div></div>',
+                        unsafe_allow_html=True,
+                    )
+                st.markdown('<div class="sub">Llamado a la acción</div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="cta">{datos.get("llamado_a_la_accion", "")}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
+                st.download_button(
+                    "Descargar guion (.txt)",
+                    data=guion_a_texto(registro["titulo"], datos, "Archivo"),
+                    file_name=f"guion-{i + 1}.txt",
+                    mime="text/plain",
+                    key=f"dl_{i}",
+                )

@@ -62,6 +62,22 @@ def obtener_analisis(titulo: str, enfoque: str = "auto") -> dict | None:
     return None
 
 
+def listar_analisis() -> list[dict]:
+    """Devuelve TODOS los análisis guardados, del más reciente al más antiguo.
+
+    Cada elemento trae: titulo, datos (el análisis completo) y creado (fecha).
+    Sirve para la pestaña "Archivo" del Dashboard: tu historial de trabajo.
+    """
+    with _conexion() as conn:
+        filas = conn.execute(
+            "SELECT titulo, datos, creado FROM analisis ORDER BY creado DESC"
+        ).fetchall()
+    return [
+        {"titulo": titulo, "datos": json.loads(datos), "creado": creado}
+        for titulo, datos, creado in filas
+    ]
+
+
 def guardar_analisis(titulo: str, datos: dict, enfoque: str = "auto") -> None:
     """Guarda (o reemplaza) el análisis de una noticia (por enfoque) en la caché."""
     clave = _clave_noticia(titulo, enfoque)
