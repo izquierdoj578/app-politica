@@ -259,6 +259,64 @@ div[data-baseweb="select"] > div{background:var(--surface); border-color:var(--l
 ::-webkit-scrollbar{width:9px; height:9px;}
 ::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px;}
 ::-webkit-scrollbar-thumb:hover{background:#2c3445;}
+
+/* ============================================================
+   CAPA DE ACABADO — textura, movimiento y micro-interacciones
+   ============================================================ */
+
+/* Textura de "scanlines" ultra sutil (identidad de terminal) */
+.stApp::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:repeating-linear-gradient(0deg,
+    rgba(255,255,255,.012) 0 1px, transparent 1px 3px);}
+
+/* Selección de texto en oro (detalle de marca) */
+::selection{background:var(--gold); color:#0B0E14;}
+
+/* Reloj del encabezado */
+.clock{font-family:var(--f-mono); font-size:11px; letter-spacing:2px;
+  text-transform:uppercase; color:var(--muted); margin-left:18px;}
+.clock b{color:var(--text); font-weight:600;}
+
+/* Cinta de titulares (ticker de agencia de noticias) */
+.ticker-wrap{overflow:hidden; border:1px solid var(--line); border-left:none;
+  border-right:none; background:var(--surface); margin:12px 0 0; white-space:nowrap;
+  position:relative;}
+.ticker-wrap::before{content:"ÚLTIMA HORA"; position:absolute; left:0; top:0; bottom:0;
+  display:flex; align-items:center; padding:0 14px; background:var(--red); color:#fff;
+  font-family:var(--f-mono); font-size:9.5px; font-weight:600; letter-spacing:2px;
+  z-index:2;}
+.ticker{display:inline-block; white-space:nowrap; padding:8px 0 8px 130px;
+  font-family:var(--f-mono); font-size:11px; letter-spacing:.4px; color:var(--muted);
+  animation:tick 120s linear infinite;}
+.ticker:hover{animation-play-state:paused;}
+.ticker b{color:var(--gold); font-weight:600;}
+.ticker .sep{color:var(--red); padding:0 14px;}
+@keyframes tick{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+/* Entrada escalonada de las tarjetas del radar */
+@keyframes rise{from{opacity:0; transform:translateY(7px);}to{opacity:1; transform:none;}}
+.wire{animation:rise .38s cubic-bezier(.2,.7,.3,1) both;}
+.wire:nth-child(1){animation-delay:.02s;} .wire:nth-child(2){animation-delay:.05s;}
+.wire:nth-child(3){animation-delay:.08s;} .wire:nth-child(4){animation-delay:.11s;}
+.wire:nth-child(5){animation-delay:.14s;} .wire:nth-child(6){animation-delay:.17s;}
+.wire:nth-child(7){animation-delay:.20s;} .wire:nth-child(8){animation-delay:.23s;}
+
+/* Números tabulares en KPIs y horas (alineación perfecta) */
+.kpi-v, .time, .tc{font-variant-numeric:tabular-nums;}
+
+/* Botones: leve elevación al pasar el cursor */
+.stButton > button:hover, .stDownloadButton > button:hover{transform:translateY(-1px);}
+.stButton > button:active, .stDownloadButton > button:active{transform:translateY(0);}
+
+/* Spinner en oro (coherencia hasta en la carga) */
+.stSpinner > div{border-top-color:var(--gold) !important;}
+
+/* Los bloques del laboratorio también entran suave */
+.angle, .cta{animation:rise .4s ease both;}
+.script{animation:rise .4s ease both;}
+
+/* Enlaces con subrayado fino al pasar el cursor */
+a:hover{border-bottom:1px solid var(--gold);}
 </style>
 """
 st.markdown(ESTILOS_CSS, unsafe_allow_html=True)
@@ -284,13 +342,19 @@ if "analisis_key" not in st.session_state:
 
 
 # ============================================================
-#  Encabezado
+#  Encabezado (con reloj en vivo del render)
 # ============================================================
+DIAS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"]
+MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"]
+ahora = datetime.now()
+reloj = f"{DIAS[ahora.weekday()]} {ahora.day:02d} {MESES[ahora.month - 1]} · <b>{ahora.strftime('%H:%M')}</b>"
+
 st.markdown(
-    """
+    f"""
     <div class="brand">
         <span class="brand-mark"><b>RADAR</b> · POLÍTICO · COLOMBIA</span>
         <span class="live"><span class="led"></span>En vivo</span>
+        <span class="clock">{reloj}</span>
     </div>
     <div class="headline">Radar de Coyuntura <span class="thin">/ Inteligencia editorial</span></div>
     <div class="tagline">Monitoreo de medios colombianos en tiempo real · análisis y guionización estratégica</div>
@@ -300,12 +364,24 @@ st.markdown(
 )
 
 # ============================================================
-#  Barra de indicadores (KPIs)
+#  Cinta de titulares (ticker) + Barra de indicadores (KPIs)
 # ============================================================
 noticias = cargar_noticias()
 archivo = listar_analisis()
 fuentes_activas = sorted(set(n["fuente"] for n in noticias))
 ultima_senal = noticias[0]["fecha"].split("·")[-1].strip() if noticias else "—"
+
+# La cinta muestra los titulares más recientes en movimiento continuo.
+# (El contenido va duplicado para que el bucle sea perfecto e infinito.)
+if noticias:
+    contenido_ticker = "".join(
+        f"<b>{n['fuente'].upper()}</b> {n['titulo']}<span class='sep'>◆</span>"
+        for n in noticias[:10]
+    )
+    st.markdown(
+        f'<div class="ticker-wrap"><span class="ticker">{contenido_ticker}{contenido_ticker}</span></div>',
+        unsafe_allow_html=True,
+    )
 
 st.markdown(
     f"""
