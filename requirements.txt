@@ -1,0 +1,9 @@
+# ============================================================
+#  DEPENDENCIAS DE LA APLICACIÓN
+#  Estas son las "piezas" que la app necesita para funcionar.
+#  Se instalan automáticamente con: pip install -r requirements.txt
+# ============================================================
+
+streamlit==1.40.1      # El motor visual (el Dashboard que ves en pantalla)
+feedparser==6.0.11     # Lee las noticias RSS de los medios colombianos
+google-genai>=2.8.0    # Conecta con la IA de Google Gemini (gratis) — el cerebro de análisis

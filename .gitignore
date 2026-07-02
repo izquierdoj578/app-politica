@@ -1,0 +1,24 @@
+# ============================================================
+#  ARCHIVOS QUE NO SE SUBEN A GITHUB
+#  (secretos, basura temporal y la base de datos local)
+# ============================================================
+
+# 🔒 NUNCA subas tus claves de API
+.env
+.streamlit/secrets.toml
+
+# Base de datos local de caché (se regenera sola)
+cache_analisis.db
+
+# Cosas internas de Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Restos del sistema operativo / editores
+.DS_Store
+.vscode/
+.idea/
+.claude/scheduled_tasks.lock
+.claude/settings.local.json

@@ -1,0 +1,17 @@
+# ============================================================
+#  TEMA VISUAL GLOBAL — "Boletín de inteligencia nocturno"
+#  Tinta cálida + crema de papel + rojo editorial.
+#  Cambia los colores (formato #RRGGBB), guarda y recarga.
+#  (El diseño fino vive en app.py → bloque :root)
+# ============================================================
+
+[theme]
+base = "dark"
+primaryColor = "#D8402F"               # Rojo editorial (marca)
+backgroundColor = "#0F0C08"            # Fondo tinta cálida
+secondaryBackgroundColor = "#171310"   # Superficies
+textColor = "#EFE7D8"                  # Crema de papel
+font = "sans serif"
+
+[server]
+headless = true
